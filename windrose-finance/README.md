@@ -3,6 +3,9 @@
 AI + open-source platform. No expensive ERP needed.
 AI + 开源平台，再也不需要昂贵的 ERP。
 
+This code was written by Windrose founder Wen Han himself.
+本代码由 Windrose 创始人韩文自己编写。
+
 Windrose keeps one ledger in open-source Odoo. The only sources are bank statements, invoices and contracts.
 Every entity books once, in its local accounting standard and functional currency. Group consolidation is IFRS: the local books plus adjustments for differences only. IFRS, US GAAP, Belgian GAAP and China GAAP are reporting views of the same lines, not separate sets of books.
 
