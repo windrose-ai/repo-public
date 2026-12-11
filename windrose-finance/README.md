@@ -21,6 +21,14 @@ Windrose 在开源 Odoo 里只保留一套账。来源只有银行流水、发�
 - Amounts are never added across currencies.
 - Nothing is posted without approval.
 
+## Formats
+
+Bank statements: camt.053 (ISO 20022 XML), MT940, Excel (xlsx/xls), CSV, PDF, and JSON from the Ramp and Brex APIs. Every parser writes the same row: date, counterparty, description, currency, amount, source file.
+
+## Audit trail
+
+Each bank line keeps its source and source file. Each ledger line records its document kind (bank, invoice, contract or payroll) and its evidence. Reconciliation and statement tie-out tables record whether the books tie or show a gap.
+
 ## License
 
 Apache-2.0
