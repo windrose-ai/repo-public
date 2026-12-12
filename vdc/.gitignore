@@ -1,0 +1,7 @@
+Debug/
+*.o
+*.elf
+*.map
+*.hex
+*.srec
+*.a
