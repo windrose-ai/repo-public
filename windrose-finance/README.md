@@ -17,6 +17,7 @@ Windrose 在开源 Odoo 里只保留一套账。来源只有银行流水、发�
 - `parsers/` — bank statement parsers: camt.053 / MT940 (KBC, Belfius and other EU banks), Bank of China PDF, Zheshang Bank PDF.
 - `connectors/` — Ramp, Brex and First Citizens API pulls, normalized to the same row format. Credentials are read from environment variables only.
 - `ledger/` — the SQLite ledger schema and rules: sources, one booking per entity, consolidation adjustments, reporting faces.
+- `linkedin/` — LinkedIn captions and one-page images in 20 languages. See `linkedin/INDEX.md`.
 
 ## Notes
 
