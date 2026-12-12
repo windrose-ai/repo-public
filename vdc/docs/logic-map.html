@@ -1,0 +1,433 @@
+<title>VDC 控制逻辑图谱</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* layout: one reading column of cards; each domain is a section; the torque map and state machines get their own canvas/SVG panels */
+:root{
+  --bg:#f5f7fa; --panel:#ffffff; --panel2:#eef2f7; --ink:#111a28; --mut:#5a6b82; --faint:#8695a8;
+  --line:#dde4ee; --line2:#c4cfde; --accent:#2f6df0; --tint:rgba(47,109,240,.10);
+  --ok:#1a8f5e; --warn:#c07a12; --bad:#d23b43; --off:#8d6fc9;
+  --okbg:#e5f4ec; --warnbg:#fbf0dd; --badbg:#fbe6e7; --offbg:#efe9f8;
+  --cold:#2f8fd0; --hot:#e0622a;
+  --body:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans","Microsoft YaHei",Roboto,"Noto Sans SC",sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0a0f1a; --panel:#121a28; --panel2:#0f1724; --ink:#eaf0fa; --mut:#93a4bd; --faint:#64768f;
+  --line:#22304a; --line2:#2d3f5e; --accent:#5a9bff; --tint:rgba(90,155,255,.14);
+  --ok:#49c78b; --warn:#e3ab53; --bad:#ff7a82; --off:#b095e6;
+  --okbg:#102a20; --warnbg:#2e2512; --badbg:#2e1719; --offbg:#201a33;
+  --cold:#5bb8ef; --hot:#ff8a52; color-scheme:dark; }}
+:root[data-theme="dark"]{
+  --bg:#0a0f1a; --panel:#121a28; --panel2:#0f1724; --ink:#eaf0fa; --mut:#93a4bd; --faint:#64768f;
+  --line:#22304a; --line2:#2d3f5e; --accent:#5a9bff; --tint:rgba(90,155,255,.14);
+  --ok:#49c78b; --warn:#e3ab53; --bad:#ff7a82; --off:#b095e6;
+  --okbg:#102a20; --warnbg:#2e2512; --badbg:#2e1719; --offbg:#201a33;
+  --cold:#5bb8ef; --hot:#ff8a52; color-scheme:dark; }
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 var(--body);margin:0}
+.wrap{max-width:1040px;margin:0 auto;padding-block:26px 72px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:30px}
+h1,h2,h3{font-weight:650;line-height:1.18;margin:0;text-wrap:balance}
+h1{font-size:30px;letter-spacing:-.01em} h2{font-size:21px} h3{font-size:15px}
+p{margin:0;max-width:72ch}
+a{color:var(--accent)}
+code,.mono{font-family:var(--mono);font-size:.86em}
+.mut{color:var(--mut)} .faint{color:var(--faint);font-size:12.5px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;border:1px solid var(--line2);color:var(--mut);white-space:nowrap}
+.toggle{flex:none;border:1px solid var(--line2);background:var(--panel);color:var(--ink);border-radius:999px;width:38px;height:38px;font-size:16px;cursor:pointer}
+.toggle:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+section{display:flex;flex-direction:column;gap:14px}
+.lede{font-size:17px;color:var(--mut);max-width:64ch}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.facts div{background:var(--panel);padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.facts b{font-size:21px;font-variant-numeric:tabular-nums}
+.facts span{font-size:11.5px;color:var(--mut)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+.eyebrow{display:flex;align-items:center;gap:9px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+.eyebrow .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);flex:none}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.scroll::-webkit-scrollbar{height:8px}.scroll::-webkit-scrollbar-thumb{background:var(--line2);border-radius:4px}
+svg text{font-family:var(--body)}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:0}
+th,td{text-align:left;padding:8px 11px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:600;font-size:11.5px;position:sticky;top:0;background:var(--panel)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;padding:1px 7px;border-radius:5px;font-size:11px;font-weight:600;white-space:nowrap}
+.t-spec{background:var(--warnbg);color:var(--warn)} .t-off{background:var(--offbg);color:var(--off)}
+.t-bug{background:var(--badbg);color:var(--bad)} .t-ok{background:var(--okbg);color:var(--ok)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.grid2>*{min-width:0}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border:1px solid var(--line2);border-radius:7px;font-size:12.5px;background:var(--panel2)}
+ul.clean{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:1px solid var(--line2);background:var(--panel);color:var(--mut);border-radius:8px;padding:6px 11px;font:inherit;font-size:13px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--tint);border-color:var(--accent);color:var(--accent);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--mut)}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.note{border-left:3px solid var(--accent);background:var(--tint);padding:10px 14px;border-radius:0 8px 8px 0;font-size:13.5px}
+.src li{margin-bottom:3px} .src{font-size:12.5px;color:var(--mut);padding-left:18px;margin:0}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px}
+.flow .step{flex:1 1 110px;min-width:100px;border:1px solid var(--line2);border-radius:9px;background:var(--panel2);padding:9px 10px;display:flex;flex-direction:column;gap:3px}
+.flow .step b{font-size:12.5px} .flow .step span{font-size:11px;color:var(--mut)}
+.flow .step.hl{border-color:var(--accent);background:var(--tint)}
+@media (prefers-reduced-motion:no-preference){.cell{transition:fill .12s}}
+#mapcv{width:100%;height:auto;display:block}
+.rowflex{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.state{border:1px solid var(--line2);border-radius:8px;padding:7px 10px;font-size:12.5px;background:var(--panel2);display:flex;flex-direction:column;gap:2px;min-width:0}
+.state b{font-size:12.5px} .state span{font-size:10.5px;color:var(--mut)}
+.state.on{border-color:var(--accent);background:var(--tint)}
+.state.hot{border-color:var(--hot)} .state.hot.on{background:var(--badbg)}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div style="display:flex;flex-direction:column;gap:11px;min-width:0">
+      <span class="pill">动力域控制器 · 2108100X9D01 · 出厂 V1.1.03L 格雷博</span>
+      <h1>VDC 控制逻辑图谱</h1>
+      <p class="lede">这不是规范，是出厂固件里实际跑的逻辑。17 万行生成代码逐行读完，标定和查表都换成了真实数值。点开每一块看它怎么决定上下电、给四台电机多少扭矩、电池加热还是冷却。</p>
+    </div>
+    <button class="toggle" id="themeBtn" type="button" aria-label="切换深浅色">☾</button>
+  </header>
+
+  <div class="facts">
+    <div><b>171,849</b><span>生成 C 代码行数</span></div>
+    <div><b>1,541</b><span>标定量（已读出初值）</span></div>
+    <div><b>546</b><span>默认扭矩 MAP 格点</span></div>
+    <div><b>7</b><span>c156 电源状态</span></div>
+    <div><b>≈20</b><span>与规范不一致</span></div>
+    <div><b>≈40</b><span>可疑/失效逻辑</span></div>
+  </div>
+
+  <div class="legend card" style="padding:12px 16px">
+    <span class="tag t-ok">一致</span> 和规范 V5.3 相符
+    <span class="tag t-spec">规范不符</span> 代码值和规范不同
+    <span class="tag t-off">已关闭</span> 被标定或硬编码旁路
+    <span class="tag t-bug">可疑</span> 看起来是写错
+  </div>
+
+  <!-- POWER -->
+  <section>
+    <div class="eyebrow"><span class="dot"></span>电源状态机 · c156</div>
+    <h2>上下电：七个状态，每步都等对方回话</h2>
+    <p class="mut">整车电源由一个 Stateflow 主状态机 c156 管。下面是七个顶层状态和它们之间的主要跳转。上高压、上 Ready、下高压各是一条检查链，每一步发指令后都要在超时内收到对方的回执，否则报继电器粘连并继续往下走。</p>
+    <div class="card scroll">
+      <svg viewBox="0 0 920 300" width="920" height="300" role="img" aria-label="c156 电源状态机">
+        <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--line2)"/></marker></defs>
+        <g stroke="var(--line2)" stroke-width="1.6" fill="none" marker-end="url(#a)">
+          <path d="M120 150 H210"/><path d="M330 120 H430"/><path d="M330 180 C380 210 400 220 430 210"/>
+          <path d="M550 95 H660"/><path d="M550 150 H660"/><path d="M660 235 H550"/>
+          <path d="M270 215 V250 H560 V250"/><path d="M780 130 C820 160 820 200 780 225"/>
+        </g>
+        <g font-size="12.5">
+          <g><rect x="30" y="126" width="90" height="48" rx="9" fill="var(--panel2)" stroke="var(--line2)"/><text x="75" y="147" text-anchor="middle" fill="var(--ink)" font-weight="600">VdcInit</text><text x="75" y="163" text-anchor="middle" fill="var(--mut)" font-size="10.5">初始化</text></g>
+          <g><rect x="210" y="126" width="120" height="48" rx="9" fill="var(--tint)" stroke="var(--accent)"/><text x="270" y="147" text-anchor="middle" fill="var(--ink)" font-weight="600">VdcStandby</text><text x="270" y="163" text-anchor="middle" fill="var(--mut)" font-size="10.5">待机 · 分流到三条</text></g>
+          <g><rect x="430" y="72" width="120" height="46" rx="9" fill="var(--panel2)" stroke="var(--line2)"/><text x="490" y="92" text-anchor="middle" fill="var(--ink)" font-weight="600">VdcDisCh</text><text x="490" y="108" text-anchor="middle" fill="var(--mut)" font-size="10.5">行车 Normup→Ready</text></g>
+          <g><rect x="430" y="188" width="120" height="46" rx="9" fill="var(--panel2)" stroke="var(--line2)"/><text x="490" y="208" text-anchor="middle" fill="var(--ink)" font-weight="600">VdcChup</text><text x="490" y="224" text-anchor="middle" fill="var(--mut)" font-size="10.5">充电上高压</text></g>
+          <g><rect x="660" y="72" width="120" height="46" rx="9" fill="var(--panel2)" stroke="var(--line2)"/><text x="720" y="92" text-anchor="middle" fill="var(--ink)" font-weight="600">VdcRmtUp/Ota</text><text x="720" y="108" text-anchor="middle" fill="var(--mut)" font-size="10.5">远程 · OTA</text></g>
+          <g><rect x="660" y="127" width="120" height="46" rx="9" fill="var(--panel2)" stroke="var(--line2)"/><text x="720" y="147" text-anchor="middle" fill="var(--ink)" font-weight="600">Batpckflt</text><text x="720" y="163" text-anchor="middle" fill="var(--mut)" font-size="10.5">电池包维修</text></g>
+          <g><rect x="430" y="212" width="120" height="46" rx="9" fill="var(--badbg)" stroke="var(--bad)"/><text x="490" y="232" text-anchor="middle" fill="var(--ink)" font-weight="600">VdcPDown</text><text x="490" y="248" text-anchor="middle" fill="var(--mut)" font-size="10.5">下高压</text></g>
+        </g>
+      </svg>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h3>上高压链（Normup，8 步）</h3>
+        <div class="flow" style="margin-top:9px">
+          <div class="step"><b>IGBT</b><span>MCU 关管</span></div>
+          <div class="step"><b>充电继电器</b><span>都断开</span></div>
+          <div class="step"><b>包继电器</b><span>按包压排序闭合</span></div>
+          <div class="step"><b>预充</b><span>辅驱，≥0.4 s</span></div>
+          <div class="step"><b>DCDC</b><span>&gt;25 V，1 s</span></div>
+          <div class="step"><b>主正</b><span>吸合</span></div>
+        </div>
+        <p class="faint" style="margin-top:9px">预充超时 <code>tiNormPreCh</code> = <b>1.6 s</b>（规范 300 ms）。DCDC 门槛 25 V、主负延迟都是硬编码。包继电器按 6 个包的总压从高到低依次闭合。</p>
+      </div>
+      <div class="card">
+        <h3>下高压链（PDown，7 步）</h3>
+        <div class="flow" style="margin-top:9px">
+          <div class="step"><b>清扭</b><span>Tq=0</span></div>
+          <div class="step"><b>停热管理</b><span>WPTC/压缩机</span></div>
+          <div class="step"><b>停 DCDC</b><span>1 s</span></div>
+          <div class="step"><b>切电流</b><span>各包 ≤5 A</span></div>
+          <div class="step hl"><b>断主驱+辅驱</b><span>同时</span></div>
+          <div class="step"><b>断包继</b><span></span></div>
+          <div class="step"><b>放电</b><span>&lt;60 V</span></div>
+        </div>
+        <p class="faint" style="margin-top:9px">代码先停 DCDC、再同时断主驱和辅驱；规范是先断主正再停 DCDC。CMU 全部报文丢失时走急停分支，不等延时。</p>
+      </div>
+    </div>
+    <div class="note">上 Ready 的气压门槛在代码里是 <b>700 kPa = 7.0 bar</b>（读 CAN 0x18FEAE41 字节 ×8），规范写 6 bar。两路气压任一满足即可。</div>
+  </section>
+
+  <!-- TORQUE MAP -->
+  <section>
+    <div class="eyebrow"><span class="dot"></span>扭矩 · 正常模式默认 MAP</div>
+    <h2>踩多少油门，给多大扭矩</h2>
+    <p class="mut">正常模式的轮端扭矩来自标定表 <code>MCU1_4_MapD</code>：21 个油门点 × 26 个车速点。这是从出厂固件里逐格读出的真实数值，和整车控制策略 V1.0 的 D 档 Map 逐点相符。点下面的车速列或油门行看切片。</p>
+    <div class="card">
+      <div class="rowflex" style="justify-content:space-between;margin-bottom:10px">
+        <div class="legend"><span><i style="background:#2f8fd0"></i>低</span><span><i style="background:#8bc34a"></i>中</span><span><i style="background:#e0622a"></i>高 (33,000 Nm)</span></div>
+        <div class="faint" id="mapread">hover 看每格</div>
+      </div>
+      <div class="scroll"><canvas id="mapcv" width="900" height="300" style="min-width:560px" role="img" aria-label="扭矩 MAP 热力图"></canvas></div>
+      <div class="scroll" style="margin-top:12px"><svg id="slice" viewBox="0 0 900 220" width="100%" style="min-width:560px" role="img" aria-label="扭矩随车速切片"></svg></div>
+      <div class="seg" id="pedalseg" style="margin-top:8px" aria-label="选油门开度"></div>
+      <p class="faint" style="margin-top:9px">所有油门在 125 km/h 都归零；100% 油门在 0–25 km/h 封顶 33,000 Nm。R 档另有 MAP（峰值 36,000 Nm），滑行回收实际用的表峰值 18,600 Nm —— 都在仓库笔记 13 里。</p>
+    </div>
+  </section>
+
+  <!-- TORQUE CHAIN -->
+  <section>
+    <div class="eyebrow"><span class="dot"></span>扭矩 · 仲裁链</div>
+    <h2>从踏板到四台电机</h2>
+    <p class="mut">一拍 10 ms 里，扭矩要经过这条链才发到 MCU。制动最优先，接着 ASR、油门、智驾 CAMF，最后按功率分到四台电机，再过限幅和斜率。</p>
+    <div class="card scroll">
+      <div class="flow" style="flex-wrap:nowrap;min-width:720px">
+        <div class="step"><b>踏板处理</b><span>两路 ADC 取小</span></div>
+        <div class="step"><b>驾驶模式</b><span>正常/经济/动力/静音</span></div>
+        <div class="step"><b>查 MAP</b><span>每电机基础扭矩</span></div>
+        <div class="step"><b>功率分配</b><span>÷ ΣP，封顶 1</span></div>
+        <div class="step hl"><b>仲裁</b><span>刹车&gt;ASR&gt;油门&gt;CAMF</span></div>
+        <div class="step"><b>驱动限制</b><span>过温/超速/SOC</span></div>
+        <div class="step"><b>限幅+斜率</b><span>TorqueRate 表</span></div>
+        <div class="step"><b>发 MCU</b><span>0x180174–77</span></div>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h3>谁说了算</h3>
+        <ul class="clean" style="margin-top:6px">
+          <li><b>制动</b>：踏板 > 30% 或 EBS 开关 → 油门清 0 <span class="tag t-spec">规范 20%</span></li>
+          <li><b>ASR</b>：油门 > 5% 且 EBS 要求 → 直接用 EBS 扭矩 <span class="tag t-bug">不与驾驶员取小</span></li>
+          <li><b>CAMF 智驾</b>：Ready·D·两踏板松开才生效</li>
+          <li><b>防溜坡</b>：溜车触发，保持 20 s 后退出</li>
+        </ul>
+      </div>
+      <div class="card"><h3>四台电机</h3>
+        <ul class="clean" style="margin-top:6px">
+          <li>MCU1→中桥 TCU1，MCU4→后桥 TCU2（两档箱，速比 63.85/16.57）</li>
+          <li>MCU2/MCU3 固定速比 14.58</li>
+          <li>需求小时单电机，不够逐台加</li>
+          <li class="faint">三电机模式 MCU3 槽位是常数 2.0；打滑清扭被 <code>bridge_Zeroflag=1</code> 关掉</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- THERMAL -->
+  <section>
+    <div class="eyebrow"><span class="dot"></span>热管理 · 模式状态机 c247</div>
+    <h2>电池：先定在哪个模式，再分冷热</h2>
+    <p class="mut">状态机按固定优先级选模式：热失控 &gt; 双枪快充 &gt; 单枪充电 &gt; 行车放电。进入后先判加热/预热，再冷却 1/2/3 级，级间有迟滞。拖温度看 VDC 稳定在哪个状态（NCM，放电模式）。</p>
+    <div class="card">
+      <div class="rowflex" style="gap:14px;margin-bottom:12px">
+        <label style="display:flex;flex-direction:column;gap:5px;flex:1 1 220px;min-width:180px">
+          <span class="faint">电池最高温 <b id="tmaxv" style="color:var(--ink)">34 ℃</b></span>
+          <input type="range" id="tmax" min="-10" max="55" value="34" style="accent-color:var(--accent)">
+        </label>
+        <label style="display:flex;flex-direction:column;gap:5px;flex:1 1 220px;min-width:180px">
+          <span class="faint">电池最低温 <b id="tminv" style="color:var(--ink)">20 ℃</b></span>
+          <input type="range" id="tmin" min="-10" max="40" value="20" style="accent-color:var(--accent)">
+        </label>
+      </div>
+      <div class="rowflex" id="thstates" style="gap:7px"></div>
+      <p class="faint" id="thwhy" style="margin-top:10px;min-height:2.4em"></p>
+    </div>
+    <div class="note">环境温度开关 <code>Cab_envir_Temp_flag=0</code>，所以冷却只看电池温度。压缩机 11 档转速按进水温差分，每升一档隔 30 s，同一故障累计 5 次锁死到下电。</div>
+  </section>
+
+  <!-- DIFFERENCES -->
+  <section>
+    <div class="eyebrow"><span class="dot"></span>对照</div>
+    <h2>代码和规范不一样、或被关掉的地方</h2>
+    <div class="seg" id="filterseg" style="margin-bottom:4px">
+      <button data-f="all" aria-pressed="true">全部</button>
+      <button data-f="spec" aria-pressed="false">规范不符</button>
+      <button data-f="off" aria-pressed="false">已关闭</button>
+      <button data-f="bug" aria-pressed="false">可疑</button>
+    </div>
+    <div class="card scroll" style="padding:0">
+      <table id="difftab">
+        <thead><tr><th>项目</th><th>规范 / 预期</th><th>出厂代码</th><th>类型</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="faint">完整清单（含行号和变量名）在 repo-team <code>memory/agent-telematics/vdc-study/13-code-logic.md</code> 和 <code>13-code/01–07</code>。</p>
+  </section>
+
+  <section>
+    <h3>来源</h3>
+    <ul class="src">
+      <li>出厂刷写包 <code>WH11_12_15_VDC_BW_260228L_GLB.rar</code> 里的生成 C（模型 1.3167，V1.1.03L GLB）；其 hex 与出厂刷写包逐字节相同。</li>
+      <li>标定 <code>const_params.c</code> + 1,541 个 <code>__RWP const volatile</code> 初值；表名映射 <code>_private.h</code>。</li>
+      <li>逐行说明：repo-team <code>vdc-study/13-code-logic.md</code>、<code>13-code/01–07</code>；规范对照见各文件「和规范 V5.3 对照」节。</li>
+    </ul>
+  </section>
+</div>
+
+<script id="mapdata" type="application/json">{"P":[0.0,5.0,10.0,15.0,20.0,25.0,30.0,35.0,40.0,45.0,50.0,55.0,60.0,65.0,70.0,75.0,80.0,85.0,90.0,95.0,100.0],"S":[0.0,5.0,10.0,15.0,20.0,25.0,30.0,35.0,40.0,45.0,50.0,55.0,60.0,65.0,70.0,75.0,80.0,85.0,90.0,95.0,100.0,105.0,110.0,115.0,120.0,125.0],"M":[0,900,2800,4700,6600,8500,10400,12300,14200,16100,18000,19900,21800,23700,25900,28200,30200,31600,32500,32800,33000,0,900,2800,4700,6600,8500,10400,12300,14200,16100,18000,19900,21800,23700,25900,28200,30200,31600,32500,32800,33000,0,900,2800,4700,6600,8500,10400,12300,14200,16100,18000,19900,21800,23700,25900,28200,30200,31600,32500,32800,33000,0,900,2800,4700,6600,8500,10400,12300,14200,16100,18000,19900,21800,23700,25900,28200,30200,31600,32500,32800,33000,0,900,2800,4700,6600,8500,10400,12300,14200,16100,18000,19900,21800,23700,25900,28200,30200,31600,32500,32800,33000,0,900,2800,4700,6600,8500,10400,12300,14200,16100,18000,19900,21800,23700,25900,28200,30200,31600,32500,32800,33000,0,900,2300,3700,5100,6500,7900,9300,10700,12100,13500,14900,16300,17700,19100,20500,21900,23300,24700,26000,27000,0,800,1950,3100,4250,5400,6550,7700,8850,10000,11150,12300,13450,14600,15750,16900,18050,19200,20350,21800,22500,0,700,1720,2740,3760,4780,5800,6820,7840,8860,9880,10900,11920,12940,13960,14980,16000,17020,18040,19000,19500,0,700,1650,2600,3550,4500,5450,6400,7350,8300,9250,10200,11150,12100,13050,14000,14950,15900,16850,17000,17500,0,700,1620,2540,3460,4380,5300,6220,7140,8060,8980,9900,10820,11740,12660,13580,14500,15420,16000,16000,16000,0,660,1500,2340,3180,4020,4860,5700,6540,7380,8220,9060,9900,10740,11580,12420,13260,14100,14940,15000,15000,0,630,1420,2210,3000,3790,4580,5370,6160,6950,7740,8530,9320,10110,10900,11690,12480,13270,14000,14000,14000,0,600,1300,2000,2700,3400,4100,4800,5500,6200,6900,7600,8300,9000,9700,10400,11100,11800,12500,13000,13000,0,580,1240,1900,2560,3220,3880,4540,5200,5860,6520,7180,7840,8500,9160,9820,10480,11140,11800,12000,12000,0,570,1140,1710,2280,2850,3420,3990,4560,5130,5700,6270,6840,7410,7980,8550,9120,9690,10260,10830,11000,0,510,1020,1530,2040,2550,3060,3570,4080,4590,5100,5610,6120,6630,7140,7650,8160,8670,9180,9690,10000,0,460,920,1380,1840,2300,2760,3220,3680,4140,4600,5060,5520,5980,6440,6900,7360,7820,8280,8740,9000,0,400,800,1200,1600,2000,2400,2800,3200,3600,4000,4400,4800,5200,5600,6000,6400,6800,7200,7600,8000,0,360,720,1080,1440,1800,2160,2520,2880,3240,3600,3960,4320,4680,5040,5400,5760,6120,6480,6840,7000,0,320,640,960,1280,1600,1920,2240,2560,2880,3200,3520,3840,4160,4480,4800,5120,5440,5760,6000,6000,0,300,600,900,1200,1500,1800,2100,2400,2700,3000,3300,3600,3900,4200,4500,4800,5100,5400,5500,5500,0,280,560,840,1120,1400,1680,1960,2240,2520,2800,3080,3360,3640,3920,4200,4480,4760,5000,5000,5000,0,230,460,690,920,1150,1380,1610,1840,2070,2300,2530,2760,2990,3220,3450,3680,3910,4000,4000,4000,0,170,340,510,680,850,1020,1190,1360,1530,1700,1870,2040,2210,2380,2550,2720,2890,3000,3000,3000,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}</script>
+<script>
+(function(){
+  "use strict";
+  var root=document.documentElement, btn=document.getElementById("themeBtn");
+  function sysDark(){return matchMedia("(prefers-color-scheme:dark)").matches}
+  function isDark(){var t=root.getAttribute("data-theme");return t?t==="dark":sysDark()}
+  function setIcon(){btn.textContent=isDark()?"☀":"☾"}
+  btn.addEventListener("click",function(){root.setAttribute("data-theme",isDark()?"light":"dark");setIcon();draw();slice();});
+  try{matchMedia("(prefers-color-scheme:dark)").addEventListener("change",function(){if(!root.getAttribute("data-theme")){setIcon();draw();slice();}})}catch(e){}
+  setIcon();
+  function css(v){return getComputedStyle(root).getPropertyValue(v).trim()}
+
+  // ---- torque map ----
+  var D=JSON.parse(document.getElementById("mapdata").textContent);
+  var P=D.P, S=D.S, M=D.M, nP=P.length, nS=S.length, MAX=33000;
+  function val(pi,si){return M[pi*nS+si]} // row=pedal, col=speed
+  function heat(t){ // 0..1 -> cold->green->hot
+    t=Math.max(0,Math.min(1,t));
+    var c1=[47,143,208],c2=[139,195,74],c3=[224,98,42],a,b,u;
+    if(t<0.5){u=t/0.5;a=c1;b=c2}else{u=(t-0.5)/0.5;a=c2;b=c3}
+    return "rgb("+Math.round(a[0]+(b[0]-a[0])*u)+","+Math.round(a[1]+(b[1]-a[1])*u)+","+Math.round(a[2]+(b[2]-a[2])*u)+")";
+  }
+  var cv=document.getElementById("mapcv"), ctx=cv.getContext("2d"), read=document.getElementById("mapread");
+  var padL=46,padB=26,padT=8,padR=8;
+  function draw(){
+    var W=cv.width,H=cv.height,gw=W-padL-padR,gh=H-padT-padB;
+    var cw=gw/nS, ch=gh/nP;
+    ctx.clearRect(0,0,W,H);
+    for(var pi=0;pi<nP;pi++)for(var si=0;si<nS;si++){
+      ctx.fillStyle=heat(val(pi,si)/MAX);
+      ctx.fillRect(padL+si*cw, padT+(nP-1-pi)*ch, cw+0.6, ch+0.6);
+    }
+    ctx.fillStyle=css("--mut");ctx.font="11px "+css("--body");
+    ctx.textAlign="center";ctx.textBaseline="top";
+    for(var s=0;s<nS;s+=5){ctx.fillText(S[s], padL+(s+0.5)*cw, padT+gh+5);}
+    ctx.fillText("车速 km/h →", padL+gw-50, padT+gh+5);
+    ctx.textAlign="right";ctx.textBaseline="middle";
+    for(var p=0;p<nP;p+=4){ctx.fillText(P[p]+"%", padL-6, padT+(nP-1-p+0.5)*ch);}
+  }
+  cv.addEventListener("mousemove",function(e){
+    var r=cv.getBoundingClientRect(),sx=cv.width/r.width,sy=cv.height/r.height;
+    var x=(e.clientX-r.left)*sx,y=(e.clientY-r.top)*sy;
+    var gw=cv.width-padL-padR,gh=cv.height-padT-padB;
+    var si=Math.floor((x-padL)/(gw/nS)), pr=Math.floor((y-padT)/(gh/nP)), pi=nP-1-pr;
+    if(si<0||si>=nS||pi<0||pi>=nP){read.textContent="hover 看每格";return}
+    read.innerHTML="油门 <b style='color:var(--ink)'>"+P[pi]+"%</b> · 车速 <b style='color:var(--ink)'>"+S[si]+"</b> → <b style='color:var(--ink)'>"+val(pi,si).toLocaleString()+" Nm</b>";
+  });
+  cv.addEventListener("mouseleave",function(){read.textContent="hover 看每格"});
+
+  // slice chart: torque vs speed for selected pedals
+  var sel=[100,60,30,10], seg=document.getElementById("pedalseg");
+  [100,80,60,40,20,10,5].forEach(function(p){
+    var b=document.createElement("button");b.textContent=p+"%";b.setAttribute("aria-pressed",sel.indexOf(p)>=0);
+    b.addEventListener("click",function(){var i=sel.indexOf(p);if(i>=0){if(sel.length>1)sel.splice(i,1)}else sel.push(p);b.setAttribute("aria-pressed",sel.indexOf(p)>=0);slice();});
+    seg.appendChild(b);
+  });
+  function slice(){
+    var sv=document.getElementById("slice"),W=900,H=220,l=48,r=12,t=10,b=28;
+    var gw=W-l-r,gh=H-t-b,ns=["<g stroke='"+css("--line")+"' stroke-width='1'>"];
+    var ymax=33000;
+    for(var gy=0;gy<=33000;gy+=11000){var yy=t+gh-gy/ymax*gh;ns.push("<line x1='"+l+"' y1='"+yy+"' x2='"+(W-r)+"' y2='"+yy+"'/>")}
+    ns.push("</g><g fill='"+css("--mut")+"' font-size='10.5' text-anchor='end'>");
+    for(gy=0;gy<=33000;gy+=11000){yy=t+gh-gy/ymax*gh;ns.push("<text x='"+(l-5)+"' y='"+(yy+3)+"'>"+(gy/1000)+"k</text>")}
+    ns.push("</g><g fill='"+css("--mut")+"' font-size='10.5' text-anchor='middle'>");
+    for(var s=0;s<nS;s+=5){var xx=l+s/(nS-1)*gw;ns.push("<text x='"+xx+"' y='"+(H-8)+"'>"+S[s]+"</text>")}
+    ns.push("</g>");
+    var cols=["#e0622a","#8bc34a","#2f8fd0","#8d6fc9","#c07a12","#1a8f5e","#d23b43"];
+    var pedals=P.slice().reverse().filter(function(p){return sel.indexOf(p)>=0});
+    pedals.forEach(function(p,idx){
+      var pi=P.indexOf(p),d="";
+      for(var si=0;si<nS;si++){var xx=l+si/(nS-1)*gw,yy=t+gh-val(pi,si)/ymax*gh;d+=(si?"L":"M")+xx.toFixed(1)+" "+yy.toFixed(1);}
+      var c=cols[idx%cols.length];
+      ns.push("<path d='"+d+"' fill='none' stroke='"+c+"' stroke-width='2'/>");
+      ns.push("<circle cx='"+(l)+"' cy='"+(t+gh-val(pi,0)/ymax*gh)+"' r='3' fill='"+c+"'/>");
+      ns.push("<text x='"+(l+6)+"' y='"+(t+gh-val(pi,0)/ymax*gh-6)+"' fill='"+c+"' font-size='11' font-weight='600'>"+p+"%</text>");
+    });
+    sv.innerHTML=ns.join("");
+  }
+  draw();slice();
+
+  // ---- thermal state machine (NCM discharge) ----
+  var TH=["预热","加热","自然","冷却1","冷却2","冷却3"];
+  function thState(tmax,tmin){
+    // heating/preheat on tmin, cooling on tmax; NCM discharge thresholds
+    if(tmin<=5) return 0;        // preheat
+    if(tmin<=7) return 1;        // heat (ambient flag 0 -> 7 enter)
+    if(tmax>38) return 5;        // cool3
+    if(tmax>35) return 4;        // cool2
+    if(tmax>32) return 3;        // cool1
+    return 2;                    // natural
+  }
+  var ths=document.getElementById("thstates"), thwhy=document.getElementById("thwhy");
+  TH.forEach(function(n,i){var d=document.createElement("div");d.className="state"+(i>=3?" hot":"");d.innerHTML="<b>"+n+"</b><span>"+["泵开·0A","泵开·需求流","按温差间歇","进水24℃","进水22℃","进水20℃"][i]+"</span>";ths.appendChild(d);});
+  function thDraw(){
+    var tmax=+document.getElementById("tmax").value, tmin=+document.getElementById("tmin").value;
+    document.getElementById("tmaxv").textContent=tmax+" ℃";document.getElementById("tminv").textContent=tmin+" ℃";
+    var st=thState(tmax,tmin);
+    [].forEach.call(ths.children,function(c,i){c.classList.toggle("on",i===st)});
+    var msg={0:"最低温 ≤5 ℃：先预热，WPTC 延时 10 s 开，充电电流 0 A。",1:"最低温 5–7 ℃：加热，按需求电流充电（环境开关为 0，进入点用 7 ℃）。",2:"温度正常：自然模式，温差 ≥8 ℃ 时水泵常开，否则每 5 min 开 1 min。",3:"最高温 >32 ℃：冷却 1 级，压缩机把进水压到 24 ℃。",4:"最高温 >35 ℃：冷却 2 级，进水目标 22 ℃。",5:"最高温 >38 ℃：冷却 3 级，进水目标 20 ℃，压缩机最高档。"};
+    thwhy.textContent=msg[st];
+  }
+  document.getElementById("tmax").addEventListener("input",thDraw);
+  document.getElementById("tmin").addEventListener("input",thDraw);
+  thDraw();
+
+  // ---- differences table ----
+  var DIFF=[
+    ["预充时间","300 ms","1.6 s（tiNormPreCh）","spec"],
+    ["下电顺序","先断主正，再停 DCDC","先停 DCDC，再同时断主驱+辅驱","spec"],
+    ["上 Ready 气压","≥ 6 bar","≥ 7.0 bar（700 kPa）","spec"],
+    ["制动有效","开度 ≥ 20%","踏板 > 30%","spec"],
+    ["网络休眠","10 s","19 s / 3 s","spec"],
+    ["驾驶模式确认","2 s","约 40–50 ms","spec"],
+    ["最高车速 120 km/h 清扭","有","无此判断（只有按转速超速清扭）","spec"],
+    ["欧标 6 级急速回收","SOC 98/96%","SOC 95/94%","spec"],
+    ["二级故障","驱动限 50%","无 50%，一般工况系数 1.0","spec"],
+    ["充电停充","SOC 100% / 欧标 90%","两个都没有","spec"],
+    ["高温充电","≥ 50 ℃ 时 0 A","只在 51–54 ℃；≥55 ℃ 仍 0.3–0.7C","spec"],
+    ["续航","按 736 kWh 积分","按载重固定基数 1020/670/635 km","spec"],
+    ["放电/回馈功率限值","6 包之和","最小包 × 包数","spec"],
+    ["ePTO 上装供电","§4.99 有","代码里没有","spec"],
+    ["换挡器失效备用","丢失 >10 s 拨片换挡","3 s 后先回 N 再恢复原档","spec"],
+    ["包间压差故障","触发切电流","SysStCtl_PackVol_Fault_cal=false，永不触发","off"],
+    ["打滑清扭","按速差清扭","bridge_Zeroflag=1，强制为 0","off"],
+    ["Ready 转向柱锁检查","检查 ESCL","标定旁路（SysSt_C_ESCL_val=0）","off"],
+    ["禁止 Ready 标志","按故障禁止","ForbidReady 输入写死 false，永不禁止","off"],
+    ["故障 EEPROM 记忆","记忆并清除","被 SwtM=2 关闭","off"],
+    ["载重等级","按质量估算","写死为 3，锁档标志算了没人用","off"],
+    ["DCDC2 升压","按请求升压","状态机无输出，电压固定 30 V","off"],
+    ["智能格栅","风扇开时打开","代码里找不到开关命令","off"],
+    ["三电机 MCU3 槽位","按分配","常数 2.0 Nm","bug"],
+    ["MCU2/MCU3 转速指令","实际转速","发送帧里是常量","bug"],
+    ["停充原因 5/6","可触发","同条件判 3 次，5/6 永不出现","bug"],
+    ["SPN3905 CCS 超时","可触发","计数器只清零不累加，不可达","bug"],
+    ["CMU3 包欠压判断","用 CMU3 温度","用的是 CMU2 最低温度","bug"],
+    ["CMU2–4 充电 EEPROM 校验","比各自电压","比的是 CMU1 电压","bug"],
+    ["3 档速比检查","用 3 档速比","复用 1 档速比","bug"],
+    ["LFP 低压零扭矩","电压+温度判断","电压、温度两个条件对调，且输出没人读","bug"],
+    ["显示 SOC 无效值","过滤 255","255 被限幅成 100","bug"],
+    ["续航无效值","过滤 4095","4095 被降额系数乘，发成 3398.9","bug"],
+    ["0x2F IO 控制","先查错再回应","先回正响应，再检查错误","bug"],
+    ["0x11 ECU 复位","超时等待","死循环忙等","bug"],
+    ["热管理 Run 状态","有出口","代码里没有任何出口","bug"],
+    ["三通阀 Wait1 状态","可达","永远进不去","bug"],
+    ["压缩机排气温度分档表","×100 后比较","没乘 100，永不起作用","bug"]
+  ];
+  var tb=document.querySelector("#difftab tbody");
+  function renderDiff(f){
+    tb.innerHTML="";
+    DIFF.filter(function(d){return f==="all"||d[3]===f}).forEach(function(d){
+      var tr=document.createElement("tr");
+      var tag={spec:"t-spec",off:"t-off",bug:"t-bug"}[d[3]],lbl={spec:"规范不符",off:"已关闭",bug:"可疑"}[d[3]];
+      tr.innerHTML="<td><b>"+d[0]+"</b></td><td class='mut'>"+d[1]+"</td><td>"+d[2]+"</td><td><span class='tag "+tag+"'>"+lbl+"</span></td>";
+      tb.appendChild(tr);
+    });
+  }
+  renderDiff("all");
+  document.querySelectorAll("#filterseg button").forEach(function(b){
+    b.addEventListener("click",function(){
+      document.querySelectorAll("#filterseg button").forEach(function(x){x.setAttribute("aria-pressed","false")});
+      b.setAttribute("aria-pressed","true");renderDiff(b.dataset.f);
+    });
+  });
+})();
+</script>
