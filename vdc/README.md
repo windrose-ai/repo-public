@@ -19,7 +19,7 @@ truck derates on a fault.
 | `model-c/` | The generated C of the application layer (the control strategy itself) |
 | `calibration/` | The ASAP2 (`.a2l`) description of every calibration and measurement |
 | `docs/` | Plain-language walk-through of the logic, domain by domain |
-| `docs/discrepancy-register.md` | Every place the code differs from spec, or is disabled — review this before publishing |
+| `docs/discrepancy-register.md` | Every place the code differs from spec, or is disabled |
 
 ## What is **not** here, and why
 
@@ -33,6 +33,12 @@ reviewed, and reused, not recompiled unchanged.
 
 ## Status
 
-Internal review copy. Not yet cleared for public release — see `MANIFEST.md` §Open items
-(supplier confidentiality agreement, type-approval / UN R155 review, and the diagnostic
-hardening listed in the logic docs) before this is made public.
+The repository to comment on is [windrose-ai/vdc-open](https://github.com/windrose-ai/vdc-open).
+
+Draft, 2026-12-13. This is the latest control logic, published so it can be read.
+It is not on delivered trucks. Those trucks keep the software they were built with.
+
+Comments are welcome. Two settings to look at: reverse speed, and the vehicle speed limit.
+
+Reviewed limits stay in [`MANIFEST.md`](MANIFEST.md): supplier board software and the
+Infineon driver library are not in this repository.
